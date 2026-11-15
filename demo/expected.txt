@@ -3,7 +3,7 @@ driver_irq_handler::bb0 -> rust_helper_kmalloc          [ATOMIC-HELD]
 driver_irq_handler::bb1 -> rust_helper_kmalloc          [ATOMIC-HELD]
 driver_irq_handler::bb2 -> rust_helper_device_sync      [ATOMIC-HELD]
 driver_irq_handler::bb3 -> rust_helper_run_callback     [ATOMIC-HELD]
-driver_irq_handler::bb4 -> rust_helper_spin_unlock      [ATOMIC-HELD]
+driver_irq_handler::bb4 -> rust_helper_read_status      [ATOMIC-HELD]
 driver_irq_handler::bb5 -> rust_helper_mutex_lock       [SLEEPABLE]
 
 == sleep-in-atomic violations (State=AtomicHeld & callee=CanSleep) ==

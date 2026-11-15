@@ -10,13 +10,12 @@ typedef unsigned long size_t;
 #define GFP_ATOMIC 0x820u
 
 struct mutex;
-struct spinlock;
 extern void mutex_lock(struct mutex *m);          /* blocking primitive          */
 extern void *kmalloc(size_t size, gfp_t flags);   /* allocator, flags argument 1 */
-extern void _raw_spin_unlock(struct spinlock *l); /* not a sleeper               */
 
 void rust_helper_mutex_lock(struct mutex *m) { mutex_lock(m); }
-void rust_helper_spin_unlock(struct spinlock *l) { _raw_spin_unlock(l); }
+/* A non-sleeping read, safe under a spinlock. */
+int rust_helper_read_status(const volatile int *reg) { return *reg; }
 
 /* Forwards the caller's flags, like rust_helper_krealloc_node_align. */
 void *rust_helper_kmalloc(size_t n, gfp_t flags) { return kmalloc(n, flags); }

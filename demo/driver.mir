@@ -11,7 +11,7 @@ bb2:
 bb3:
   call rust_helper_run_callback -> bb4               # possible: unresolved in C
 bb4:
-  call rust_helper_spin_unlock -> bb5                # fine
+  call rust_helper_read_status -> bb5                # fine: does not sleep
 bb5:
   drop g
   call rust_helper_mutex_lock -> bb6                 # fine: guard dropped

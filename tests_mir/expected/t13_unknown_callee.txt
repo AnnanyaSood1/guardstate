@@ -1,6 +1,6 @@
 == atomic-context at FFI call sites ==
 driver_poll::bb0 -> rust_helper_poll_wait        [ATOMIC-HELD]
-driver_poll::bb1 -> rust_helper_spin_unlock      [ATOMIC-HELD]
+driver_poll::bb1 -> rust_helper_mutex_trylock    [ATOMIC-HELD]
 
 == sleep-in-atomic violations (State=AtomicHeld & callee=CanSleep) ==
 POSSIBLE  driver_poll::bb0 calls rust_helper_poll_wait while holding atomic context
