@@ -1,0 +1,14 @@
+# summary: linux-6.18-helpers.clsc_summary
+# t12: a call through a function pointer with a known target set, the shape of
+# ReallocFunc in rust/kernel/alloc/allocator.rs. With GFP_ATOMIC, krealloc and
+# kvrealloc are safe, but vrealloc is always may-sleep in the 6.18 table, so
+# the three-target call is a violation and the two-target call is not.
+fn driver_realloc_ptr
+bb0:
+  g0 = acquire spin_lock
+  call_indirect {rust_helper_krealloc_node_align, rust_helper_kvrealloc_node_align, rust_helper_vrealloc_node_align}(_, _, 1, GFP_ATOMIC, _) -> bb1
+bb1:
+  call_indirect {rust_helper_krealloc_node_align, rust_helper_kvrealloc_node_align}(_, _, 1, GFP_ATOMIC, _) -> bb2
+bb2:
+  drop g0
+  ret

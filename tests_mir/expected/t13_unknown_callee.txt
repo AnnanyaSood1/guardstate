@@ -1,0 +1,11 @@
+== atomic-context at FFI call sites ==
+driver_poll::bb0 -> rust_helper_poll_wait        [ATOMIC-HELD]
+driver_poll::bb1 -> rust_helper_spin_unlock      [ATOMIC-HELD]
+
+== sleep-in-atomic violations (State=AtomicHeld & callee=CanSleep) ==
+POSSIBLE  driver_poll::bb0 calls rust_helper_poll_wait while holding atomic context
+    why:   callee reaches an unresolved indirect call
+    guard: g0 = spin_lock acquired in driver_poll::bb0
+    c-side: rust_helper_poll_wait -> (indirect)
+
+summary: 2 call site(s), 0 violation(s), 1 possible, 0 callee(s) not in the summary

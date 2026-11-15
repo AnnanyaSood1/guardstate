@@ -1,0 +1,13 @@
+# summary: linux-6.18-helpers.clsc_summary
+# t13: rust_helper_poll_wait calls through a function pointer on the C side,
+# so the 6.18 summary says unknown. Under a spinlock that is a possible
+# violation, not a silent pass. rust_helper_spin_unlock is atomic_safe.
+fn driver_poll
+bb0:
+  g0 = acquire spin_lock
+  call rust_helper_poll_wait -> bb1
+bb1:
+  call rust_helper_spin_unlock -> bb2
+bb2:
+  drop g0
+  ret

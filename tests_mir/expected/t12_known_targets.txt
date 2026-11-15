@@ -1,0 +1,11 @@
+== atomic-context at FFI call sites ==
+driver_realloc_ptr::bb0 -> {rust_helper_krealloc_node_align, rust_helper_kvrealloc_node_align, rust_helper_vrealloc_node_align} [ATOMIC-HELD]
+driver_realloc_ptr::bb1 -> {rust_helper_krealloc_node_align, rust_helper_kvrealloc_node_align} [ATOMIC-HELD]
+
+== sleep-in-atomic violations (State=AtomicHeld & callee=CanSleep) ==
+VIOLATION driver_realloc_ptr::bb0 calls rust_helper_vrealloc_node_align (via function pointer) while holding atomic context
+    why:   callee may sleep
+    guard: g0 = spin_lock acquired in driver_realloc_ptr::bb0
+    c-side: rust_helper_vrealloc_node_align -> vrealloc_node_align_noprof
+
+summary: 2 call site(s), 1 violation(s), 0 possible, 0 callee(s) not in the summary

@@ -1,0 +1,11 @@
+== atomic-context at FFI call sites ==
+driver_qmark::bb0 -> rust_helper_parse            [ATOMIC-HELD]
+driver_qmark::bb2 -> rust_helper_mutex_lock       [SLEEPABLE]
+driver_qmark::bb_ok -> rust_helper_mutex_lock       [ATOMIC-HELD]
+
+== sleep-in-atomic violations (State=AtomicHeld & callee=CanSleep) ==
+VIOLATION driver_qmark::bb_ok calls rust_helper_mutex_lock while holding atomic context
+    why:   callee may sleep
+    guard: g0 = spin_lock acquired in driver_qmark::bb0
+
+summary: 3 call site(s), 1 violation(s), 0 possible, 1 callee(s) not in the summary

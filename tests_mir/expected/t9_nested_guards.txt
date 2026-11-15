@@ -1,0 +1,10 @@
+== atomic-context at FFI call sites ==
+driver_nested::bb0 -> rust_helper_mutex_lock       [ATOMIC-HELD]
+driver_nested::bb1 -> rust_helper_mutex_lock       [SLEEPABLE]
+
+== sleep-in-atomic violations (State=AtomicHeld & callee=CanSleep) ==
+VIOLATION driver_nested::bb0 calls rust_helper_mutex_lock while holding atomic context
+    why:   callee may sleep
+    guard: outer = spin_lock acquired in driver_nested::bb0
+
+summary: 2 call site(s), 1 violation(s), 0 possible, 0 callee(s) not in the summary

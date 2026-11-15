@@ -1,0 +1,12 @@
+# t8: mem::forget, then the forgotten guard's storage ends. Real MIR can mark a
+# moved-from local's storage dead; that must NOT release the lock, because the
+# guard's Drop never ran. Expected: violation (this was missed before 0.2.0).
+fn driver_forget_dead
+bb0:
+  g0 = acquire spin_lock
+  forget_call g0 -> bb1
+bb1:
+  storage_dead g0
+  call rust_helper_mutex_lock -> bb2
+bb2:
+  ret

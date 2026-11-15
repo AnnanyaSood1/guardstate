@@ -1,0 +1,11 @@
+== atomic-context at FFI call sites ==
+driver_trylock_drop::bb_err -> rust_helper_mutex_lock       [SLEEPABLE]
+driver_trylock_drop::bb_main -> rust_helper_mutex_lock       [ATOMIC-HELD]
+
+== sleep-in-atomic violations (State=AtomicHeld & callee=CanSleep) ==
+VIOLATION driver_trylock_drop::bb_main calls rust_helper_mutex_lock while holding atomic context
+    why:   callee may sleep
+    guard: g0 = spin_lock acquired in driver_trylock_drop::bb0
+    guard: t0 = spin_lock acquired in driver_trylock_drop::bb_check
+
+summary: 2 call site(s), 1 violation(s), 0 possible, 0 callee(s) not in the summary

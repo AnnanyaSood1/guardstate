@@ -1,0 +1,16 @@
+== atomic-context at FFI call sites ==
+driver_alloc::bb0 -> rust_helper_krealloc_node_align [ATOMIC-HELD]
+driver_alloc::bb1 -> rust_helper_krealloc_node_align [ATOMIC-HELD]
+driver_alloc::bb2 -> rust_helper_krealloc_node_align [ATOMIC-HELD]
+
+== sleep-in-atomic violations (State=AtomicHeld & callee=CanSleep) ==
+VIOLATION driver_alloc::bb0 calls rust_helper_krealloc_node_align while holding atomic context
+    why:   argument 3 = 0xcc0 has the reclaim bit 0x400
+    guard: g0 = spin_lock acquired in driver_alloc::bb0
+    c-side: rust_helper_krealloc_node_align -> krealloc_node_align_noprof
+POSSIBLE  driver_alloc::bb2 calls rust_helper_krealloc_node_align while holding atomic context
+    why:   callee may sleep iff argument 3 has bit 0x400; not a constant here
+    guard: g0 = spin_lock acquired in driver_alloc::bb0
+    c-side: rust_helper_krealloc_node_align -> krealloc_node_align_noprof
+
+summary: 3 call site(s), 1 violation(s), 1 possible, 0 callee(s) not in the summary

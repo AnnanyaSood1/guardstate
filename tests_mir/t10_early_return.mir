@@ -1,0 +1,20 @@
+# t10: the `?` shape. A fallible call under the lock, then a match on its
+# Result: the error arm drops the guard and returns early; the Ok arm goes on
+# holding the guard. Expected: violation on the Ok arm (bb_ok), none after the
+# guard's Drop (bb_after).
+fn driver_qmark
+bb0:
+  g0 = acquire spin_lock
+  call rust_helper_parse -> bb1
+bb1:
+  branch bb_ok bb_err
+bb_err:
+  drop g0
+  ret
+bb_ok:
+  call rust_helper_mutex_lock -> bb2
+bb2:
+  drop g0
+  call rust_helper_mutex_lock -> bb_after
+bb_after:
+  ret

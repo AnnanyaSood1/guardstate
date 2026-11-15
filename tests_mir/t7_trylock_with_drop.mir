@@ -1,4 +1,6 @@
-fn driver_qmark
+# t7: a try-acquire nested under a held guard, with the outer guard dropped on
+# the failure path only. Held on bb_main ({g0, t0}); clean on bb_err.
+fn driver_trylock_drop
 bb0:
   g0 = acquire spin_lock
   goto bb_check

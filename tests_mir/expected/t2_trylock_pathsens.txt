@@ -4,5 +4,7 @@ driver_try::bb2 -> rust_helper_mutex_lock       [SLEEPABLE]
 
 == sleep-in-atomic violations (State=AtomicHeld & callee=CanSleep) ==
 VIOLATION driver_try::bb1 calls rust_helper_mutex_lock while holding atomic context
+    why:   callee may sleep
+    guard: g0 = spin_lock acquired in driver_try::bb0
 
-summary: 2 call site(s), 1 violation(s)
+summary: 2 call site(s), 1 violation(s), 0 possible, 0 callee(s) not in the summary

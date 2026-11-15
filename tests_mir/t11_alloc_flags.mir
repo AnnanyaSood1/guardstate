@@ -1,0 +1,17 @@
+# summary: linux-6.18-helpers.clsc_summary
+# t11: allocation under a spinlock, decided by the gfp flags at the call site.
+# rust_helper_krealloc_node_align is if_arg 3 in the real Linux 6.18 summary.
+#   bb0: GFP_KERNEL  -> violation (reclaim bit set)
+#   bb1: GFP_ATOMIC  -> no report
+#   bb2: _ (flags not constant here) -> possible
+fn driver_alloc
+bb0:
+  g0 = acquire spin_lock
+  call rust_helper_krealloc_node_align(_, _, 1, GFP_KERNEL, _) -> bb1
+bb1:
+  call rust_helper_krealloc_node_align(_, _, 1, GFP_ATOMIC, _) -> bb2
+bb2:
+  call rust_helper_krealloc_node_align(_, _, 1, _, _) -> bb3
+bb3:
+  drop g0
+  ret

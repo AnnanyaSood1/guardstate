@@ -1,0 +1,14 @@
+# t9: two spinlock guards nest; dropping the inner one leaves the outer one
+# live, so the call is still in atomic context. Expected: violation at bb1,
+# none at bb2 after both are dropped.
+fn driver_nested
+bb0:
+  outer = acquire spin_lock
+  inner = acquire spin_lock_irqsave
+  drop inner
+  call rust_helper_mutex_lock -> bb1
+bb1:
+  drop outer
+  call rust_helper_mutex_lock -> bb2
+bb2:
+  ret
