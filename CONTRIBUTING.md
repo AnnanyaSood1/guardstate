@@ -40,9 +40,10 @@ No external crates are required; the build is offline and deterministic.
 ## Repository layout
 
 See the [Project layout](README.md#project-layout) section of the README. In
-short: `src/ir.rs` (IR types), `src/parse.rs` (parser), `src/analysis.rs`
-(lattice, fixpoint, join), `src/main.rs` (CLI); `tests_mir/` holds inputs, the
-shared C-side summary, and frozen expected outputs.
+short: `src/ir.rs` (IR types), `src/parse.rs` (parser), `src/summary.rs`
+(summary reader), `src/analysis.rs` (lattice, fixpoint, join), `src/main.rs`
+(CLI); `tests_mir/` holds inputs, the summaries, and frozen expected outputs;
+`demo/` runs the C pass and this analysis end to end.
 
 ## Adding a test
 
@@ -50,15 +51,15 @@ Tests are golden-file based, one behaviour per case:
 
 1. Write a new `tests_mir/tN_shortname.mir` using the IR grammar documented in
    the README (and in `src/parse.rs`).
-2. Generate its expected output once, then eyeball it for correctness:
+2. If the test needs a summary other than `tests_mir/can_sleep.txt`, name it on
+   a line `# summary: FILE` (relative to `tests_mir/`).
+3. Generate the expected output, then check it by hand before committing:
 
    ```sh
-   cargo build
-   ./target/debug/guardstate tests_mir/tN_shortname.mir --summary tests_mir/can_sleep.txt \
-     > tests_mir/expected/tN_shortname.txt
+   ./run_tests.sh --update
    ```
 
-3. Confirm the whole suite still passes: `./run_tests.sh`.
+4. Confirm the whole suite passes: `./run_tests.sh`.
 
 Prefer adding **paired** cases — a positive control that must fire and a
 near-miss negative control that must not — since that is what demonstrates
@@ -89,8 +90,8 @@ mood, keep them short, and explain the *why* in the body.
 
 ## Potential expansions (where help is most useful)
 
-These follow the CLSC objectives and the phased plan in `DESIGN.md` §13,
-roughly in priority order:
+These follow the CLSC objectives and the plan in `DESIGN.md` §12, roughly in
+priority order:
 
 1. **Real MIR via `dylint` (O1 → P2).** Replace the text front-end with a
    `dylint` lint that reads post-drop-elaboration MIR from a real
@@ -99,23 +100,22 @@ roughly in priority order:
    inputs" into "runs on real kernel Rust." Needs a pinned nightly and
    `rustc_private`; the front-end is deliberately isolated to make this a local
    change.
-2. **Real C-side summary integration (O2).** Consume a `can_sleep.txt` emitted
-   directly by the LLVM Sleepability pass on a linked kernel slice, for a
-   genuine cross-IR, end-to-end run rather than a hand-written summary.
-3. **Precision controls.** Add a nested two-guard case (drop one, stay atomic);
-   recognise in-band guards such as `in_atomic()` checks; add deterministic,
+2. **Rust-side summaries across functions.** Follow a guard taken in a caller,
+   and gfp flags passed through Rust wrappers before the foreign call.
+3. **Precision controls.** Recognise in-band guards such as `in_atomic()`
+   checks; add deterministic,
    traceable path pruning — each justified by a measurable false-positive drop
    on fault-injection controls, never by opaque filtering.
 4. **`PREEMPT_RT` awareness.** Make the guard-kind classification configurable,
    since under `PREEMPT_RT` `spinlock_t` becomes a sleeping lock and only raw
    spinlocks and explicit preempt/IRQ-disabling guards raise context.
-5. **Beyond v1 (research frontier).** Indirect / function-pointer and vtable
-   dispatch (connection-based alias analysis on the C side; callsite-sensitive
-   MIR pointer analysis on the Rust side), and the mirror **C→Rust callback**
+5. **Beyond v1 (research frontier).** Function pointers and vtable dispatch
+   without a known target set (connection-based alias analysis on the C side;
+   call-site-sensitive MIR pointer analysis on the Rust side), and the mirror
+   **C→Rust callback**
    invariant, where atomic context originates in C and the callback sleeps.
-6. **Developer ergonomics.** A `--json` output mode for tooling/CI integration;
-   richer diagnostics that print the guard-acquisition site alongside the
-   offending call site.
+6. **Developer ergonomics.** A `--json` output mode for tooling and CI
+   integration.
 
 If you plan to take on one of these, opening an issue first to align on scope is
 appreciated.
