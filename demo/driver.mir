@@ -1,0 +1,19 @@
+# demo/driver.mir - the Rust side of the demo, a driver in MIR-shaped text.
+# Every unsafe call goes to a helper in helpers.c.
+fn driver_irq_handler
+bb0:
+  g = acquire spin_lock
+  call rust_helper_kmalloc(64, GFP_ATOMIC) -> bb1    # fine: no reclaim bit
+bb1:
+  call rust_helper_kmalloc(64, GFP_KERNEL) -> bb2    # violation
+bb2:
+  call rust_helper_device_sync -> bb3                # violation, two calls deep in C
+bb3:
+  call rust_helper_run_callback -> bb4               # possible: unresolved in C
+bb4:
+  call rust_helper_spin_unlock -> bb5                # fine
+bb5:
+  drop g
+  call rust_helper_mutex_lock -> bb6                 # fine: guard dropped
+bb6:
+  ret
