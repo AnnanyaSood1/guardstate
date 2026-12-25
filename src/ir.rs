@@ -197,8 +197,16 @@ mod tests {
         ] {
             assert!(GuardKind::from_acquire_name(name).raises_atomic(), "{name}");
         }
-        for name in ["mutex_lock", "mutex_trylock", "down_read", "down_read_trylock"] {
-            assert!(!GuardKind::from_acquire_name(name).raises_atomic(), "{name}");
+        for name in [
+            "mutex_lock",
+            "mutex_trylock",
+            "down_read",
+            "down_read_trylock",
+        ] {
+            assert!(
+                !GuardKind::from_acquire_name(name).raises_atomic(),
+                "{name}"
+            );
         }
     }
 }
