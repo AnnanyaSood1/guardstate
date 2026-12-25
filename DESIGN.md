@@ -8,7 +8,7 @@ Author: Annanya Sood <annanyas0142@gmail.com>
 **Author:** Annanya Sood &lt;annanyas0142@gmail.com&gt;
 **Component:** the Rust-side atomic-context typestate and the call-site join of
 CLSC, the Context-Lattice Sleepability Checker
-**Version:** 0.2.1, research prototype on MIR-shaped input
+**Version:** 0.2.2, research prototype on MIR-shaped input
 
 ---
 
@@ -319,9 +319,10 @@ cases (must report) are paired with near-miss negatives (must not).
 | `t15_spin_lock_irq` | `_irq` variant held | violation |
 | `t16_rwlock` | `read_lock`, then `write_lock` | two violations |
 | `t17_sleeping_locks` | `down_read` and `mutex_trylock` | none |
+| `t18_direct_call` | direct C calls with no helper, judged by name; one callee in no record | three violations, one not summarised |
 
 Tests t1 to t10 use the legacy summary `tests_mir/can_sleep.txt`. Tests t14 to t17 also use the legacy summary. Tests t11 to
-t13 use `tests_mir/linux-6.18-helpers.clsc_summary`, the real summary of the
+t13 and t18 use `tests_mir/linux-6.18-helpers.clsc_summary`, the real summary of the
 Linux 6.18 Rust helpers written by the Sleepability pass. The `demo/` pipeline
 is checked in CI against `demo/expected.txt`.
 
@@ -350,7 +351,7 @@ is checked in CI against `demo/expected.txt`.
 | Two-point lattice bound to guard liveness, keyed on the elaborated `Drop` | implemented on MIR-shaped input |
 | Early return via `?`, `core::mem::drop`, branch-sensitive `spin_trylock`, conservative `mem::forget` | implemented and tested (t2, t3, t6, t8, t10) |
 | Only spinlock-family guards raise the state | implemented (t4) |
-| Join at the call site through a `rust_helper_*` shim or direct `extern` symbol | implemented, with argument-decided conditions (t11) |
+| Join at the call site through a `rust_helper_*` shim or direct `extern` symbol | implemented; a direct symbol is judged only if the pass's table names it (t11, t18) |
 | Function pointers with a statically known target set (v1) | implemented (t12) |
 | Diagnostics | VIOLATION / POSSIBLE with guard and C-side witnesses |
 | Real post-drop-elaboration MIR | the successor `guardstate-mir` |

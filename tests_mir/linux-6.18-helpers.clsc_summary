@@ -1,8 +1,8 @@
 # clsc-summary 1
-# producer: sleepability-pass 0.2.0 (LLVM 18.1.3)
+# producer: sleepability-pass 0.3.0 (LLVM 18.1.3)
 # module: rust/helpers/helpers.ll (Linux 6.18, x86-64 defconfig)
 # ir-sha256: 2fd4476298f114ab741ec46aab17168e43ad746d248d3c8e832edc802f95b32e
-# config-sha256: eec6e4844db3547b153c5afb40335cce0e77a58331137669e5e28549fb893abc
+# config-sha256: cc3de9ab4c3fe55ff3004d60d332227995e86a9b4782efe169b02d5a210b054d
 # reclaim-mask: 0x400
 # indirect-calls: unknown
 atomic_safe rust_helper_BUG
@@ -352,6 +352,44 @@ atomic_safe rust_helper_xa_lock
 atomic_safe rust_helper_xa_trylock
 atomic_safe rust_helper_xa_unlock
 atomic_safe rust_helper_zalloc_cpumask_var
+may_sleep __SCT__might_resched via=__SCT__might_resched
+may_sleep __auxiliary_device_add via=__auxiliary_device_add
+may_sleep __devm_add_action via=__devm_add_action
+may_sleep __pci_register_driver via=__pci_register_driver
+may_sleep __platform_driver_register via=__platform_driver_register
+may_sleep __request_region via=__request_region
+may_sleep _copy_from_user via=_copy_from_user
+may_sleep _copy_to_user via=_copy_to_user
+may_sleep debugfs_remove via=debugfs_remove
+may_sleep device_add_disk via=device_add_disk
+may_sleep device_del via=device_del
+may_sleep down_read via=down_read
+may_sleep drm_dev_register via=drm_dev_register
+may_sleep free_irq via=free_irq
+may_sleep ioremap via=ioremap
+may_sleep iounmap via=iounmap
+may_sleep might_sleep via=might_sleep
+may_sleep misc_deregister via=misc_deregister
+may_sleep misc_register via=misc_register
+may_sleep msleep via=msleep
+may_sleep mutex_lock via=mutex_lock
+may_sleep pci_unregister_driver via=pci_unregister_driver
+may_sleep platform_driver_unregister via=platform_driver_unregister
+may_sleep request_threaded_irq via=request_threaded_irq
+may_sleep schedule via=schedule
+may_sleep schedule_timeout via=schedule_timeout
+may_sleep shrinker_register via=shrinker_register
+may_sleep strncpy_from_user via=strncpy_from_user
+may_sleep synchronize_irq via=synchronize_irq
+may_sleep synchronize_rcu via=synchronize_rcu
+may_sleep usleep_range_state via=usleep_range_state
+may_sleep vrealloc_node_align_noprof via=vrealloc_node_align_noprof
+may_sleep wait_for_completion via=wait_for_completion
+if_arg alloc_pages_noprof arg=0 mask=0x400 via=alloc_pages_noprof
+if_arg dma_alloc_attrs arg=3 mask=0x400 via=dma_alloc_attrs
+if_arg kmalloc arg=1 mask=0x400 via=kmalloc
+if_arg krealloc_node_align_noprof arg=3 mask=0x400 via=krealloc_node_align_noprof
+if_arg kvrealloc_node_align_noprof arg=3 mask=0x400 via=kvrealloc_node_align_noprof
 # unmodelled-external: __init_swait_queue_head
 # unmodelled-external: __mmap_lock_do_trace_acquire_returned
 # unmodelled-external: __mmap_lock_do_trace_released

@@ -12,7 +12,7 @@ C-side summary written by the
 violation is reported when the guard is held and the C callee may sleep, with
 the flags passed at the call taken into account.
 
-> **Status:** research prototype, version 0.2.1. Standard library only. 17 of 17
+> **Status:** research prototype, version 0.2.2. Standard library only. 18 of 18
 > tests pass, and an end-to-end demo runs the C pass and this analysis
 > together. The input is MIR-shaped text, not real `rustc` MIR; real MIR is the
 > successor project
@@ -26,6 +26,7 @@ the flags passed at the call taken into account.
 | --- | ---: | --- |
 | `v0.2.0` (15 November 2026) | 13 | the state described in my Master's application |
 | 0.2.1 (25 December 2026) | 17 | A review with an AI assistant found missing lock names (for example `spin_trylock` by name, the `_irq` variants and rwlocks). I applied the fix and checked it with new tests, `t14` to `t17`. |
+| 0.2.2 (25 December 2026) | 18 | A further review with an AI assistant found that direct C calls, such as `mutex_lock` in a build without lockdep, had no summary record. The pass (0.3.0) now writes one for each function in its table. I applied the change and checked it with test `t18`. |
 
 ---
 
@@ -188,8 +189,9 @@ the soundness argument with its scope.
 | `t15_spin_lock_irq` | `_irq` variant held | violation |
 | `t16_rwlock` | `read_lock`, then `write_lock` | two violations |
 | `t17_sleeping_locks` | `down_read` and `mutex_trylock` | none |
+| `t18_direct_call` | `mutex_lock`, `msleep`, `synchronize_rcu` called with no helper; one callee in no record | three violations, one not summarised |
 
-t11 to t13 use the real Linux 6.18 helper summary.
+t11 to t13 and t18 use the real Linux 6.18 helper summary.
 
 ---
 
@@ -206,7 +208,8 @@ t11 to t13 use the real Linux 6.18 helper summary.
 - **Destructors are not analysed.** Releasing a guard is modelled, but code run
   by a `Drop` is not, so a sleeping destructor under a lock is missed.
 - **A callee missing from the summary is not reported**; the tool prints how
-  many there were.
+  many there were. Direct C calls are judged only if the function is in the
+  pass's primitive table, which lists a few of them.
 - **Function pointers** only with a known target set.
 - **Atomic context entered from C** (interrupt handlers, callbacks) and
   **PREEMPT_RT** are out of scope.
@@ -226,7 +229,7 @@ guardstate/
 │   ├── parse.rs      text to CFG
 │   ├── summary.rs    reads .clsc_summary and legacy summaries
 │   └── analysis.rs   typestate, fixpoint, join
-├── tests_mir/        t1..t17, expected outputs, summaries
+├── tests_mir/        t1..t18, expected outputs, summaries
 ├── demo/             C helpers + Sleepability pass + this analysis, end to end
 ├── run_tests.sh      build, run every test, diff
 ├── DESIGN.md         design document

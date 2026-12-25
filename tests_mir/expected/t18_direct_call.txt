@@ -1,0 +1,21 @@
+== atomic-context at FFI call sites ==
+driver_update::bb0 -> mutex_lock                   [ATOMIC-HELD]
+driver_update::bb1 -> msleep                       [ATOMIC-HELD]
+driver_update::bb2 -> synchronize_rcu              [ATOMIC-HELD]
+driver_update::bb3 -> ktime_get                    [ATOMIC-HELD]
+
+== sleep-in-atomic violations (State=AtomicHeld & callee=CanSleep) ==
+VIOLATION driver_update::bb0 calls mutex_lock while holding atomic context
+    why:   callee may sleep
+    guard: g0 = spin_lock acquired in driver_update::bb0
+    c-side: mutex_lock
+VIOLATION driver_update::bb1 calls msleep while holding atomic context
+    why:   callee may sleep
+    guard: g0 = spin_lock acquired in driver_update::bb0
+    c-side: msleep
+VIOLATION driver_update::bb2 calls synchronize_rcu while holding atomic context
+    why:   callee may sleep
+    guard: g0 = spin_lock acquired in driver_update::bb0
+    c-side: synchronize_rcu
+
+summary: 4 call site(s), 3 violation(s), 0 possible, 1 callee(s) not in the summary

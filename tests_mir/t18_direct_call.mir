@@ -1,0 +1,18 @@
+# summary: linux-6.18-helpers.clsc_summary
+# t18: Rust also calls C functions directly, with no rust_helper_ shim. In a
+# build without lockdep, Mutex::lock() reaches mutex_lock itself. These names
+# are judged from the primitive records in the summary. The last callee is in
+# no record: it is counted as not summarised, not reported.
+fn driver_update
+bb0:
+  g0 = acquire spin_lock
+  call mutex_lock -> bb1
+bb1:
+  call msleep -> bb2
+bb2:
+  call synchronize_rcu -> bb3
+bb3:
+  call ktime_get -> bb4
+bb4:
+  drop g0
+  ret
