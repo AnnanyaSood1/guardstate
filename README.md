@@ -20,6 +20,15 @@ the flags passed at the call taken into account.
 
 ---
 
+## Versions
+
+| Version | Tests | What it is |
+| --- | ---: | --- |
+| `v0.2.0` (15 November 2026) | 13 | the state described in my Master's application |
+| 0.2.1 (25 December 2026) | 17 | A review with an AI assistant found missing lock names (for example `spin_trylock` by name, the `_irq` variants and rwlocks). I applied the fix and checked it with new tests, `t14` to `t17`. |
+
+---
+
 ## The problem: a split invariant
 
 Calling a function that may sleep while holding a spinlock can hang the
@@ -124,7 +133,8 @@ rwlock families disables preemption: `spin_lock`, `spin_trylock`,
 `raw_spin_lock`, `raw_spin_trylock`, `read_lock`, `read_trylock`, `write_lock`
 and `write_trylock`, each with an optional `_irq`, `_irqsave` or `_bh` suffix,
 as well as `local_irq_save`, `local_irq_disable` and `preempt_disable`. Other
-acquires (`mutex_lock`, `down_read`) are sleepable and do not.
+acquires (`mutex_lock`, `down_read`), and **any name not listed here**, are
+treated as sleepable.
 
 ---
 
@@ -189,12 +199,20 @@ t11 to t13 use the real Linux 6.18 helper summary.
 - **Per function.** A guard taken in a caller, or flags passed through Rust
   wrappers before the foreign call, are not followed; in real Rust-for-Linux
   code both are common, and both are Master's work.
+- **Locks are recognised by name.** Only the names under *Guard kinds* count.
+  Any other acquire, such as `rcu_read_lock` or a guard type that holds a
+  spinlock inside it, is treated as sleepable, so a violation under it is
+  **silently missed**.
+- **Destructors are not analysed.** Releasing a guard is modelled, but code run
+  by a `Drop` is not, so a sleeping destructor under a lock is missed.
+- **A callee missing from the summary is not reported**; the tool prints how
+  many there were.
 - **Function pointers** only with a known target set.
 - **Atomic context entered from C** (interrupt handlers, callbacks) and
   **PREEMPT_RT** are out of scope.
-- The analysis is **sound within this scope**: it never drops a guard the
-  execution still holds, and it reports both definite and possible
-  violations. See `DESIGN.md` §8.
+- Within this scope, which includes the lock names listed above, the analysis
+  never drops a guard the execution still holds, and it reports both definite
+  and possible violations. See `DESIGN.md` §8.
 
 ---
 
@@ -254,8 +272,8 @@ control-flow merges, which is the sound direction for a detector; to key guard
 liveness on the guard's elaborated `Drop` rather than lexical scope; to treat
 `mem::forget` conservatively, since the guard's `Drop` never runs and preemption
 stays disabled; to make conditional acquisition branch-sensitive so `try_lock`
-fires only where it succeeded; and to prove the lattice on MIR-shaped input,
-symmetric to how the C-side pass is proven on kernel-shaped `.c` files, rather
+fires only where it succeeded; and to test the lattice on MIR-shaped input,
+as the C-side pass is tested on kernel-shaped `.c` files, rather
 than claiming a `rustc` frontend the artifact does not have. Each test isolates
 one behaviour of the lattice or the join, with a near-miss control for
 precision.
