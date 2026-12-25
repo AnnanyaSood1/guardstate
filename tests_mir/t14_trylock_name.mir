@@ -1,0 +1,10 @@
+# t14: spin_trylock by its own name. Held on the success edge only.
+fn driver_trylock_name
+bb0:
+  try g0 = spin_trylock -> bb1 bb2
+bb1:
+  call rust_helper_mutex_lock -> bb3
+bb2:
+  call rust_helper_mutex_lock -> bb3
+bb3:
+  ret

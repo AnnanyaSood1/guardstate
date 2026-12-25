@@ -21,6 +21,8 @@ jobs:
         run: |
           chmod +x run_tests.sh
           ./run_tests.sh
+      - name: Run unit tests
+        run: cargo test
 
   demo:
     name: end-to-end demo (with the Sleepability pass)

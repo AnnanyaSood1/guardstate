@@ -12,7 +12,7 @@ C-side summary written by the
 violation is reported when the guard is held and the C callee may sleep, with
 the flags passed at the call taken into account.
 
-> **Status:** research prototype, version 0.2.0. Standard library only. 13 of 13
+> **Status:** research prototype, version 0.2.1. Standard library only. 17 of 17
 > tests pass, and an end-to-end demo runs the C pass and this analysis
 > together. The input is MIR-shaped text, not real `rustc` MIR; real MIR is the
 > successor project
@@ -119,10 +119,12 @@ Arguments are `_` (not a constant at this call), integers, named gfp constants
 (`GFP_KERNEL`, `GFP_ATOMIC`, `GFP_NOWAIT`, `GFP_NOIO`, `GFP_NOFS`, with Linux 6.18
 values), or an `|` of these.
 
-**Guard kinds.** On non-PREEMPT_RT kernels every lock of the spinlock family
-disables preemption: `spin_lock`, `raw_spin_lock`, `spin_lock_irqsave`,
-`spin_lock_bh`, `local_irq_save` and `preempt_disable` raise the state. Other
-acquires (`mutex_lock`, `down`) are sleepable and do not.
+**Guard kinds.** On non-PREEMPT_RT kernels every lock of the spinlock and
+rwlock families disables preemption: `spin_lock`, `spin_trylock`,
+`raw_spin_lock`, `raw_spin_trylock`, `read_lock`, `read_trylock`, `write_lock`
+and `write_trylock`, each with an optional `_irq`, `_irqsave` or `_bh` suffix,
+as well as `local_irq_save`, `local_irq_disable` and `preempt_disable`. Other
+acquires (`mutex_lock`, `down_read`) are sleepable and do not.
 
 ---
 
@@ -172,6 +174,10 @@ the soundness argument with its scope.
 | `t11_alloc_flags` | allocation with `GFP_KERNEL`, `GFP_ATOMIC`, unknown flags | violation, none, possible |
 | `t12_known_targets` | function pointer with a known target set | violation with three targets, none with two |
 | `t13_unknown_callee` | C callee with an unresolved indirect call | possible |
+| `t14_trylock_name` | `spin_trylock` by name | violation on success only |
+| `t15_spin_lock_irq` | `_irq` variant held | violation |
+| `t16_rwlock` | `read_lock`, then `write_lock` | two violations |
+| `t17_sleeping_locks` | `down_read` and `mutex_trylock` | none |
 
 t11 to t13 use the real Linux 6.18 helper summary.
 
@@ -202,7 +208,7 @@ guardstate/
 │   ├── parse.rs      text to CFG
 │   ├── summary.rs    reads .clsc_summary and legacy summaries
 │   └── analysis.rs   typestate, fixpoint, join
-├── tests_mir/        t1..t13, expected outputs, summaries
+├── tests_mir/        t1..t17, expected outputs, summaries
 ├── demo/             C helpers + Sleepability pass + this analysis, end to end
 ├── run_tests.sh      build, run every test, diff
 ├── DESIGN.md         design document

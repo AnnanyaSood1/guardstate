@@ -1,0 +1,8 @@
+# t15: the _irq variant disables preemption too.
+fn driver_irq
+bb0:
+  g0 = acquire spin_lock_irq
+  call rust_helper_mutex_lock -> bb1
+bb1:
+  drop g0
+  ret

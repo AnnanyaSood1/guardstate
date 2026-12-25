@@ -8,7 +8,7 @@ Author: Annanya Sood <annanyas0142@gmail.com>
 **Author:** Annanya Sood &lt;annanyas0142@gmail.com&gt;
 **Component:** the Rust-side atomic-context typestate and the call-site join of
 CLSC, the Context-Lattice Sleepability Checker
-**Version:** 0.2.0, research prototype on MIR-shaped input
+**Version:** 0.2.1, research prototype on MIR-shaped input
 
 ---
 
@@ -135,10 +135,13 @@ constant (`GFP_KERNEL`, `GFP_ATOMIC`, `GFP_NOWAIT`, `GFP_NOIO`, `GFP_NOFS`, with
 the values of Linux 6.18's `gfp_types.h`), or an `|` of these.
 
 **Guard classification.** On non-PREEMPT_RT kernels every lock of the spinlock
-family disables preemption, so `spin_lock`, `raw_spin_lock`,
-`spin_lock_irqsave`, `spin_lock_bh`, `local_irq_save` and `preempt_disable`
-raise the state. Every other acquire (`mutex_lock`, `down`) is sleepable and
-does not.
+and rwlock families disables preemption, so `spin_lock`, `spin_trylock`,
+`raw_spin_lock`, `raw_spin_trylock`, `read_lock`, `read_trylock`, `write_lock`
+and `write_trylock`, each with an optional `_irq`, `_irqsave` or `_bh` suffix,
+raise the state, as do `local_irq_save`, `local_irq_disable` and
+`preempt_disable`. Every other acquire (`mutex_lock`, `down_read`) is sleepable
+and does not. The match is by name, so a lock behind a different wrapper name is
+missed; classifying by guard type is the job of `guardstate-mir`.
 
 ---
 
@@ -312,8 +315,12 @@ cases (must report) are paired with near-miss negatives (must not).
 | `t11_alloc_flags` | allocation under a spinlock with `GFP_KERNEL`, `GFP_ATOMIC`, unknown flags | violation, none, possible |
 | `t12_known_targets` | function pointer with three targets, then two | violation (`vrealloc` always may sleep), none |
 | `t13_unknown_callee` | callee with an unresolved C-side call | possible |
+| `t14_trylock_name` | `spin_trylock` by name | violation on success only |
+| `t15_spin_lock_irq` | `_irq` variant held | violation |
+| `t16_rwlock` | `read_lock`, then `write_lock` | two violations |
+| `t17_sleeping_locks` | `down_read` and `mutex_trylock` | none |
 
-Tests t1 to t10 use the legacy summary `tests_mir/can_sleep.txt`. Tests t11 to
+Tests t1 to t10 use the legacy summary `tests_mir/can_sleep.txt`. Tests t14 to t17 also use the legacy summary. Tests t11 to
 t13 use `tests_mir/linux-6.18-helpers.clsc_summary`, the real summary of the
 Linux 6.18 Rust helpers written by the Sleepability pass. The `demo/` pipeline
 is checked in CI against `demo/expected.txt`.

@@ -1,0 +1,11 @@
+# t17: near-miss control. A semaphore read lock and a mutex try-lock are
+# sleepable locks, so neither call may be reported.
+fn driver_sleeping_locks
+bb0:
+  s = acquire down_read
+  try m = mutex_trylock -> bb1 bb2
+bb1:
+  call rust_helper_mutex_lock -> bb2
+bb2:
+  drop s
+  ret

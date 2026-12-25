@@ -1,0 +1,12 @@
+# t16: read_lock and write_lock are spinning locks on non-PREEMPT_RT.
+fn driver_rwlock
+bb0:
+  r = acquire read_lock
+  call rust_helper_mutex_lock -> bb1
+bb1:
+  drop r
+  w = acquire write_lock
+  call rust_helper_mutex_lock -> bb2
+bb2:
+  drop w
+  ret

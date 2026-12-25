@@ -35,15 +35,44 @@ pub enum GuardKind {
 
 impl GuardKind {
     pub fn from_acquire_name(name: &str) -> GuardKind {
-        match name {
-            "spin_lock" | "raw_spin_lock" | "spin_lock_irqsave" | "spin_lock_bh"
-            | "local_irq_save" | "preempt_disable" => GuardKind::PreemptDisabling,
-            _ => GuardKind::Sleepable, // mutex_lock, down, etc.
+        if disables_preemption(name) {
+            GuardKind::PreemptDisabling
+        } else {
+            GuardKind::Sleepable // mutex_lock, down_read, etc.
         }
     }
     pub fn raises_atomic(self) -> bool {
         matches!(self, GuardKind::PreemptDisabling)
     }
+}
+
+/// Whether an acquire name disables preemption (non-PREEMPT_RT).
+///
+/// The spinlock and rwlock families come with optional `_irq`, `_irqsave` and
+/// `_bh` suffixes, so strip the suffix and compare the base name.
+fn disables_preemption(name: &str) -> bool {
+    if matches!(
+        name,
+        "preempt_disable" | "local_irq_save" | "local_irq_disable"
+    ) {
+        return true;
+    }
+    let base = name
+        .strip_suffix("_irqsave")
+        .or_else(|| name.strip_suffix("_irq"))
+        .or_else(|| name.strip_suffix("_bh"))
+        .unwrap_or(name);
+    matches!(
+        base,
+        "spin_lock"
+            | "spin_trylock"
+            | "raw_spin_lock"
+            | "raw_spin_trylock"
+            | "read_lock"
+            | "read_trylock"
+            | "write_lock"
+            | "write_trylock"
+    )
 }
 
 /// An argument of a foreign call, as far as the Rust side knows it.
@@ -145,5 +174,31 @@ pub fn gfp_constant(name: &str) -> Option<u64> {
         "GFP_ATOMIC" => Some(0x820),  // __GFP_HIGH | __GFP_KSWAPD_RECLAIM
         "GFP_NOWAIT" => Some(0x2800), // __GFP_KSWAPD_RECLAIM | __GFP_NOWARN
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lock_names() {
+        for name in [
+            "spin_lock",
+            "spin_lock_irq",
+            "spin_lock_irqsave",
+            "spin_lock_bh",
+            "spin_trylock",
+            "raw_spin_lock_irqsave",
+            "read_lock",
+            "write_lock_bh",
+            "preempt_disable",
+            "local_irq_save",
+        ] {
+            assert!(GuardKind::from_acquire_name(name).raises_atomic(), "{name}");
+        }
+        for name in ["mutex_lock", "mutex_trylock", "down_read", "down_read_trylock"] {
+            assert!(!GuardKind::from_acquire_name(name).raises_atomic(), "{name}");
+        }
     }
 }
